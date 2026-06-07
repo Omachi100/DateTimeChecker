@@ -1,0 +1,40 @@
+name: Date Time Checker CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-api-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore project
+        run: dotnet restore DateTimeCheckerApi.csproj
+
+      - name: Build project
+        run: dotnet build DateTimeCheckerApi.csproj --configuration Release --no-restore
+
+      - name: Start API server
+        shell: powershell
+        run: |
+          Start-Process dotnet -ArgumentList 'run --project DateTimeCheckerApi.csproj --urls http://localhost:5000'
+          Start-Sleep -Seconds 10
+
+      - name: Run automated API tests
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\api-test.ps1
